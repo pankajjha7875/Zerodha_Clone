@@ -21,13 +21,20 @@ export default function ZerodhaSignup() {
   const [submitting, setSubmitting] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
 
-  const apiUrl = process.env.REACT_APP_API_URL || "http://localhost:3002";
-  const dashboardUrl =
-    process.env.REACT_APP_DASHBOARD_URL || "http://localhost:3001";
+  const apiUrl = (
+    process.env.REACT_APP_API_URL || "http://localhost:3002"
+  ).replace(/\/+$/, "");
+  const dashboardUrl = (
+    process.env.REACT_APP_DASHBOARD_URL || "http://localhost:3001"
+  ).replace(/\/+$/, "");
 
   useEffect(() => {
+    const token = localStorage.getItem("auth_token");
     axios
-      .get(`${apiUrl}/api/auth/me`, { withCredentials: true })
+      .get(`${apiUrl}/api/auth/me`, {
+        withCredentials: true,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
       .then((res) => setCurrentUser(res.data?.user || null))
       .catch(() => setCurrentUser(null));
   }, [apiUrl]);
@@ -59,6 +66,15 @@ export default function ZerodhaSignup() {
     }
   };
 
+  const redirectToDashboard = (token) => {
+    if (token) {
+      localStorage.setItem("auth_token", token);
+      window.location.href = `${dashboardUrl}/#token=${encodeURIComponent(token)}`;
+      return;
+    }
+    window.location.href = dashboardUrl;
+  };
+
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
@@ -66,30 +82,41 @@ export default function ZerodhaSignup() {
     setSubmitting(true);
     try {
       if (authTab === "login") {
-        await axios.post(
+        const res = await axios.post(
           `${apiUrl}/api/auth/login`,
           { email, password },
           { withCredentials: true }
         );
-        window.location.href = dashboardUrl;
+        redirectToDashboard(res.data?.token);
       } else {
         await axios.post(
           `${apiUrl}/api/auth/signup`,
           { name, email, password },
           { withCredentials: true }
         );
-        await axios.post(
+        const res = await axios.post(
           `${apiUrl}/api/auth/login`,
           { email, password },
           { withCredentials: true }
         );
-        window.location.href = dashboardUrl;
+        redirectToDashboard(res.data?.token);
       }
     } catch (err) {
-      setAuthError(
-        err?.response?.data?.message ||
-          "Could not connect to authentication server."
-      );
+      if (err?.response?.data?.message) {
+        setAuthError(err.response.data.message);
+      } else if (
+        apiUrl.includes("localhost") &&
+        window.location.hostname !== "localhost" &&
+        window.location.hostname !== "127.0.0.1"
+      ) {
+        setAuthError(
+          "REACT_APP_API_URL is not set for this Render Static Site build. Set REACT_APP_API_URL to your backend URL in Render and redeploy with Clear Build Cache."
+        );
+      } else {
+        setAuthError(
+          `Could not connect to authentication server (${apiUrl}). Check that the backend is awake and CLIENT_URL allows ${window.location.origin}.`
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -105,6 +132,7 @@ export default function ZerodhaSignup() {
     } catch {
       // Ignore errors
     }
+    localStorage.removeItem("auth_token");
     setCurrentUser(null);
   };
 
@@ -134,7 +162,7 @@ export default function ZerodhaSignup() {
                 <button
                   type="button"
                   onClick={() => {
-                    window.location.href = dashboardUrl;
+                    redirectToDashboard(localStorage.getItem("auth_token"));
                   }}
                   style={styles.button}
                 >

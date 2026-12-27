@@ -7,8 +7,9 @@ import Home from "./components/Home";
 import RequireAuth from "./components/RequireAuth";
 
 axios.defaults.withCredentials = true;
-axios.defaults.baseURL =
-  process.env.REACT_APP_API_URL || "http://localhost:3000";
+axios.defaults.baseURL = (
+  process.env.REACT_APP_API_URL || "http://localhost:3002"
+).replace(/\/+$/, "");
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

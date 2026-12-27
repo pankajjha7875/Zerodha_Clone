@@ -88,7 +88,7 @@ exports.login = async (req, res, next) => {
     );
 
     res.cookie("token", token, cookieOptions);
-    res.json({ message: "Login successful", user: publicUser(user) });
+    res.json({ message: "Login successful", user: publicUser(user), token });
   } catch (e) {
     next(e);
   }

@@ -4,13 +4,20 @@ import axios from "axios";
 
 function Navbar() {
   const [user, setUser] = useState(null);
-  const apiUrl = process.env.REACT_APP_API_URL || "http://localhost:3002";
-  const dashboardUrl =
-    process.env.REACT_APP_DASHBOARD_URL || "http://localhost:3001";
+  const apiUrl = (
+    process.env.REACT_APP_API_URL || "http://localhost:3002"
+  ).replace(/\/+$/, "");
+  const dashboardUrl = (
+    process.env.REACT_APP_DASHBOARD_URL || "http://localhost:3001"
+  ).replace(/\/+$/, "");
 
   useEffect(() => {
+    const token = localStorage.getItem("auth_token");
     axios
-      .get(`${apiUrl}/api/auth/me`, { withCredentials: true })
+      .get(`${apiUrl}/api/auth/me`, {
+        withCredentials: true,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
       .then((res) => setUser(res.data?.user || null))
       .catch(() => setUser(null));
   }, [apiUrl]);
@@ -25,6 +32,7 @@ function Navbar() {
     } catch {
       // Ignore errors
     }
+    localStorage.removeItem("auth_token");
     setUser(null);
   };
 
@@ -83,7 +91,13 @@ function Navbar() {
               <li className="nav-item">
                 <a
                   className="nav-link active text-primary fw-medium"
-                  href={dashboardUrl}
+                  href={
+                    user && localStorage.getItem("auth_token")
+                      ? `${dashboardUrl}/#token=${encodeURIComponent(
+                          localStorage.getItem("auth_token")
+                        )}`
+                      : dashboardUrl
+                  }
                 >
                   Kite
                 </a>

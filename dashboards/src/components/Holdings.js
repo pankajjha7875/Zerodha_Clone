@@ -7,7 +7,9 @@ const Holdings = () => {
   const [allHoldings, setAllHoldings] = useState(defaultHoldings);
 
   useEffect(() => {
-    const api = process.env.REACT_APP_API_URL || "http://localhost:3002";
+    const api = (
+      process.env.REACT_APP_API_URL || "http://localhost:3002"
+    ).replace(/\/+$/, "");
     axios
       .get(`${api}/allHoldings`)
       .then((res) => {

@@ -107,7 +107,9 @@ export const GeneralContextProvider = (props) => {
       });
     }
 
-    const api = process.env.REACT_APP_API_URL || "http://localhost:3002";
+    const api = (
+      process.env.REACT_APP_API_URL || "http://localhost:3002"
+    ).replace(/\/+$/, "");
     try {
       await axios.post(`${api}/newOrder`, {
         name,

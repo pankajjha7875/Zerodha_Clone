@@ -6,7 +6,12 @@ const User = require("../models/User");
 // Sets req.user = { id, role }.
 exports.protect = async (req, res, next) => {
   try {
-    const token = req.cookies && req.cookies.token;
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : null;
+    const token = (req.cookies && req.cookies.token) || bearerToken;
     if (!token) {
       return res.status(401).json({ message: "Not authenticated" });
     }
