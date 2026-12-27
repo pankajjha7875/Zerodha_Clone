@@ -28,6 +28,9 @@ const app = express();
 // Needed behind Render's proxy for secure cookies
 app.set("trust proxy", 1);
 
+const isProd = process.env.NODE_ENV === "production";
+const localOriginRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+
 const allowedOrigins = (
   process.env.CLIENT_URL || "http://localhost:3000,http://localhost:3001"
 )
@@ -41,10 +44,15 @@ app.use(cookieParser());
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
+      const normalized = origin ? origin.replace(/\/+$/, "") : "";
+      if (
+        !origin ||
+        allowedOrigins.includes(normalized) ||
+        (!isProd && localOriginRegex.test(normalized))
+      ) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+      return callback(new Error(`Not allowed by CORS: ${origin}`));
     },
     credentials: true,
   })
@@ -87,7 +95,10 @@ app.post("/newOrder", async (req, res, next) => {
 
 // Error handler (must come after all routes)
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.error(err.message || err);
+  if (err.message && err.message.startsWith("Not allowed by CORS")) {
+    return res.status(403).json({ message: err.message });
+  }
   res.status(500).json({ message: "Something went wrong" });
 });
 
